@@ -1,0 +1,120 @@
+{{- if .Values.triedCode.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+  {{"Hello" -}}, {{- "World"}}
+  {{.Values.my.custom.myStringValue}}
+  {{.Chart.Name}}
+  {{.Chart.AppVersion}}
+  {{.Values.my.custom.myStringValue | default "Default Value" | upper | quote}}
+  {{- if .Values.my.custom.myBoolValue }}
+  {{ "my-Custom-Bool is True"  | nindent 2 }}
+  {{- else }}
+  {{ "my-Custom-Bool is False" }}
+  {{- end }}
+
+  {{- with .Values.my.custom.mylistValue }}
+  {{- toYaml . | upper | nindent 4 }}
+  {{- end }}
+
+  {{$myVarName := true}}
+  {{- if $myVarName }}
+  {{ "myVarName is True" | nindent 2 }}
+  {{- end }}
+
+  {{ $myVarName = "test" }}
+  {{- if eq $myVarName "test" }}
+  {{ "myVarName is now changed to string type and value as `test`" | nindent 2}}
+  {{- else }}
+  {{ "myVarName is not changed from boolean type to string" | nindent 2}}
+  {{- end }}
+  
+  {{- range .Values.my.custom.mylistValue }}
+    - {{ . | quote}}
+  {{- end }}
+
+  # Not working as expected
+  # {{- range $key, $value := .Values.my.custom.myDictValue }}
+  #   - {{ $key }}: {{ $value | upper }}
+  # {{- end }}
+
+  {{- include "my-first-chart.mytemplate" .}}
+  {{- template "my-first-chart.mytemplate" . }}
+
+  {{.Values.mysqlPrimaryService.type}}
+metadata:
+  name: {{ include "my-first-chart.fullname" . }}
+  labels:
+    {{- include "my-first-chart.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "my-first-chart.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "my-first-chart.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "my-first-chart.serviceAccountName" . }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.port }}
+              protocol: TCP
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.volumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.volumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
